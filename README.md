@@ -21,6 +21,9 @@ Ce mod est **vibe codé** : écrit en grande partie avec une IA (Claude), testé
 
 Tout se télécharge dans [Releases](../../releases). Trois façons d'installer, au choix (le jeu doit être fermé) :
 
+**Pas compatible avec MelonLoader** : le mod tourne sous BepInEx. Si MelonLoader est installé dans le jeu, retire-le
+(`version.dll` et les dossiers `MelonLoader`, `Mods`, `Plugins`, `UserLibs` dans le dossier du jeu) avant d'installer.
+
 ### A. L'installeur (le plus simple)
 
 1. Télécharge `ZoomerMod-X.Y.Z-Installer.exe` et lance-le, depuis n'importe où.
