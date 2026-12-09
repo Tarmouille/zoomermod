@@ -13,6 +13,7 @@ DaleMod/sources/
 # sont dans le zip de release. À poser à la main dans DaleMod/Assets/ pour un build complet.
 *.mp3
 DaleMod/Assets/karaoke/*.wav
+DaleMod/Assets/emotes/*.wav
 DaleMod/Assets/bestof.mp4
 DaleMod/Assets/cookiemonster.wav
 

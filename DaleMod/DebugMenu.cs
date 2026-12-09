@@ -35,6 +35,7 @@ public class DebugMenu : MonoBehaviour
         Perf.Run("ITEM", () => { ModItem.EnsureAllRegistered(); });
         Perf.Run("ASSETS", () => { ModAssets.TickLoads(); });
         Perf.Run("PC", () => { PcMod.Tick(); });
+        Perf.Run("SHOP", () => { EmoteShop.Tick(); });
         Perf.Run("MAIL", () => { BossMail.Tick(); });
         Perf.Run("INK", () => { InkCoffee.Tick(); });
         Perf.Run("TUPP", () => { Tupperware.Tick(); });
@@ -193,6 +194,10 @@ public class DebugMenu : MonoBehaviour
         Perf.Run("WATERPC", () => { WaterDamage.LateTick(); });
         Perf.Run("BUTT", () => { ButtCopy.LateTick(); });
         Perf.Run("STAPLER", () => { StaplerTrap.LateTick(); });
+        Perf.Run("DANCE", () => { Dance.LateTick(); });
+#if DEBUG
+        DanceBake.Tick();   // conversion des animations d'emotes manquantes (depuis TooManyEmotes)
+#endif
     }
 
     void OnGUI()
@@ -214,6 +219,10 @@ public class DebugMenu : MonoBehaviour
         // Avant la partie aussi (dans le lobby) : réglage lu par l'hôte au tirage du Jester
         GUI.Label(new Rect(x, y, 300, 22), "Rôles bonus au prochain tirage (avant la partie) :");
         if (GUI.Button(new Rect(x + 300, y, 250, 22), RoleKit.ModeLabel())) RoleKit.NextMode();
+        y += 26;
+        GUI.Label(new Rect(x, y, 150, 22), "Emotes (boutique) :");
+        if (GUI.Button(new Rect(x + 150, y, 220, 22), EmoteShop.DebugUnlockAll ? "Tout débloqué : OUI" : "Tout débloquer : non")) EmoteShop.DebugUnlockAll = !EmoteShop.DebugUnlockAll;
+        if (GUI.Button(new Rect(x + 380, y, 170, 22), "+200 points (hôte)")) Run(() => EmoteShop.DebugAddPoints(200));
         y += 26;
         var tc = LocalTC;
         if (tc == null) { GUI.Label(new Rect(x, y, w, 22), "Pas de partie en cours (TaskController local introuvable)"); return; }

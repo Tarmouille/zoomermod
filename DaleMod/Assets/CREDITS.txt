@@ -8,3 +8,9 @@ karaoke/rise.png : pochette dessinée par tools/make_karaoke_cover.py (DaleMod)
 masque_glucks.png : visage d'après la photo officielle de Raphaël Glucksmann, © European Union 2024 – Source : EP
   https://commons.wikimedia.org/wiki/File:1720448398743_20240708_GLUCKSMANN_Raphael_FR_006.jpg
 chapeaux, lunettes, monocle, yeux UwU, masque, gilet : générés par tools/make_cosmetics3.py (DaleMod)
+emotes/*.anim : animations d'emotes du mod TooManyEmotes par FlipMods (Lethal Company), converties pour le squelette de Dale
+  https://thunderstore.io/c/lethal-company/p/FlipMods/TooManyEmotes/
+emotes/2_phut_hon, bling_bang_born, chipi_chapa, tokatoka, caffeinated, carson, chika, devilspawn, virtual_insanity,
+  what_is_love, dare, oiiaa_cat*.anim : animations des packs MegaEmotes et ValikTooManyEmotes (Exeryze, add-ons de TooManyEmotes)
+emotes/*_prop.obj, *_prop.png : accessoires d'emotes (carton rouge, saxophone) de TooManyEmotes (FlipMods)
+emotes/*.wav : sons "sans DMCA" de TooManyEmotes (FlipMods). Les autres musiques ne sont pas livrées avec le mod.

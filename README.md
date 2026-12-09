@@ -230,6 +230,20 @@ sans le mod, le personnage revient à ses objets d'origine.
 - **Veste** (manager) : doudoune sans manches, fermée ou ouverte, noire ou bleu marine.
 - **Couleurs** : chemise des tests, léopard, cotte de mailles, Noël, t-shirt noir au logo, t-shirts « Kaiju chat », « Bouffer en entier » et Pingu, hoodie Carpenter.
 
+## Emotes dansées
+
+65 emotes en plus de celles du jeu, avec leurs animations reprises du mod Lethal Company
+[TooManyEmotes](https://thunderstore.io/c/lethal-company/p/FlipMods/TooManyEmotes/) et de quelques packs d'emotes.
+Pendant l'emote, la caméra passe à la 3e personne (souris pour tourner autour).
+
+- **Touche H** : roue des emotes musicales (49 danses, 8 par page, molette pour changer de page). Elles s'achètent
+  pendant la partie.
+- **Touche G** : la roue du jeu, plus 16 emotes sans musique sur les pages suivantes (molette), gratuites pour tous.
+- **Boutique** : appli **Emotes** sur les PC du bureau. Points gagnés pendant la partie (salaire à la minute + prime
+  par tâche, plus grosse pour le manager, l'assistant et le janitor), 6 emotes proposées par joueur, renouvelées à
+  chaque réunion. Prix selon la rareté (50 à 300 points). Les achats et les points ne durent que la partie.
+- **Musique** : seules les musiques libres sont livrées. Sans fichier son, l'emote se danse en silence.
+
 ## Effets et événements
 
 - **Nauséeux** : écran vert et tangage. Vient du caca, des cafés à l'encre, ou des aliments périmés gardés trop longtemps en main.
@@ -284,6 +298,8 @@ La musique du karaoké (`Assets/karaoke/rise.wav`) est aussi dans le zip de rele
 ## Crédits
 
 Musique du karaoké : *Rise of the Machines*, Music by Karl Casey @ White Bat Audio.
+
+Animations, accessoires et sons libres des emotes : [TooManyEmotes](https://thunderstore.io/c/lethal-company/p/FlipMods/TooManyEmotes/) par FlipMods ; packs MegaEmotes et ValikTooManyEmotes par Exeryze.
 
 Voir [`DaleMod/Assets/CREDITS.txt`](DaleMod/Assets/CREDITS.txt). Mod non officiel, sans lien avec les développeurs du jeu.
 

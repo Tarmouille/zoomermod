@@ -163,7 +163,7 @@ static class ButtCopy
         probeAt[pc.Pointer] = Time.time + 1f;
     }
 
-    static string AnimName(PlayerController pc, Player.StateMachineLogic.States s)
+    internal static string AnimName(PlayerController pc, Player.StateMachineLogic.States s)
     {
         try
         {

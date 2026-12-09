@@ -45,7 +45,7 @@ class ModItem
     {
         if (!NetworkClient.active && !NetworkServer.active) return;
         if (NetworkClient.prefabs.ContainsKey(assetId)) return;
-        if (template == null && (template = BuildTemplate()) == null) return;
+        if (template == null && (template = KeepAlive.Pin(BuildTemplate())) == null) return;   // gardé en vie : voir KeepAlive
         NetworkClient.RegisterPrefab(template, assetId);
         Plugin.L.LogInfo($"[ITEM] {Name} : prefab enregistré");
     }

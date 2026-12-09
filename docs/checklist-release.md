@@ -11,43 +11,26 @@ Quand quelque chose ne passe pas : on note le problème, on corrige, et on refai
 À remplir au moment de préparer la release, à partir des commits depuis la dernière version
 (`git log --oneline v<dernière>..HEAD`). Une ligne par changement, avec comment le vérifier en jeu.
 
-Pour la 0.10.0 (après 0.9.5) :
+Pour la 0.11.0 (après 0.10.1) :
 
-**Janitor (nouveau)**
-- [ ] **Une tâche à la fois**, tirée au hasard dans son pool : Nettoyage, Papier toilette, Toilettes bouchées,
-      Inspection des extincteurs, Distributeur bloqué. Log `[POOL] … (Janitor, pool : …)` : le papier toilette doit
-      y être.
-- [ ] Les tâches janitor sont **bleues** et aucun spécialiste / manager ne les reçoit.
-- [ ] **Toilettes bouchées** : ventouse au placard de la gelée (reprenable après l'avoir posée), tenue cloche rouge
-      en haut ; 5 s sur les toilettes indiquées, un des 3 sons (coupé si on lâche avant) ; la ventouse disparaît.
-- [ ] **Inspection des extincteurs** : 3 extincteurs différents, pas de mail. Formation sécurité (spécialiste) garde
-      son mail.
-- [ ] **Distributeur bloqué** : 5 s sur le distributeur, 2 objets tombent dans le bac avec le bruit du distributeur ;
-      les manger valide les 2 étapes ; si un collègue en mange un, « Débloquer » revient. Log `[DISTRIB]`.
+**Emotes (à 2 minimum, vues par l'autre aussi)**
+- [ ] **H** : roue des danses, molette pour changer de page ; une emote pas achetée est grisée avec son prix et ne
+      se lance pas (message « à acheter sur ton PC »).
+- [ ] **G** : page 1 = emotes du jeu inchangées ; pages suivantes = emotes sans musique.
+- [ ] Danse : 3e personne, souris pour tourner, caméra rapprochée contre un mur, caméra remise droite à la fin.
+- [ ] **Tête** : regarder en haut / en bas pendant une danse ne lève ni ne baisse la tête.
+- [ ] Fin : emote jouée une fois (Backflip, Cheer) -> retour debout ; pose (Praise the Sun) tenue.
+- [ ] Accessoires : carton rouge, saxophone dans la main, à la bonne taille.
+- [ ] Musique : début puis boucle (Company Jig, Intensity), suit le danseur, coupée à la fin.
+- [ ] Emotes des autres packs (Chika, Oiiaa Cat, Virtual Insanity…) : animation correcte.
 
-**Tâches**
-- [ ] **Autographe-gate / STONKS** : faire signer une **copie** imprimée du dessin : validé (log `mon dessin=copie`).
-- [ ] **Inventaire du frigo** : la flèche vise le frigo, puis les poubelles une fois l'aliment en main.
-- [ ] **Audit cybersécurité** : popups plus fréquents (1 chance sur 5).
-- [ ] **GlucksTube** : plus de frame de la vidéo sur la télé du bureau ni dans les spams. Fenêtre noire : log
-      `[PC] texture vidéo`.
+**Boutique d'emotes (appli Emotes sur les PC)**
+- [ ] Points : salaire à la minute + prime de tâche (plus grosse pour manager / assistant / janitor) ; log `[SHOP]`.
+- [ ] Achat : points débités, emote débloquée dans la roue H, chez l'acheteur seulement.
+- [ ] Nouvelles offres à chaque réunion ; points et achats remis à zéro à la partie suivante.
+- [ ] Fenêtre au fond sombre, lisible.
 
-**Usurpateur (à 3 minimum)**
-- [ ] Déguisé en un vrai joueur, perdre le costume à la main **et** au début d'une réunion : les **autres** voient
-      toujours son corps et sa tête. Sinon, log des autres : `[USURP] diag` / `[USURP] réparé`.
-- [ ] Déguisement au hasard (mannequin F7) : appliqué, pas d'erreur.
-
-**Cosmétiques**
-- [ ] **T-shirt Dr Jack Abbot**.
-- [ ] **Gros nœud noir** : derrière les cheveux sans les cacher, sur plusieurs coupes, en première personne, vu par
-      un autre, avec les Ponpons.
-- [ ] **Rose dragée** : bouton présent pour chemises, t-shirts, pantalons, jupes, chaussures ; couleurs des persos
-      enregistrés pas décalées.
-
-**Restes de la 0.9.5 jamais joués**
-- [ ] Tournée de café, mail en chaîne (pseudo avec accent / apostrophe), karaoké (remettre un CD après la coupure),
-      commande de fournitures sur 2 cartes de suite, tenue de Noël du janitor, Ponpons.
-- [ ] **Mise à jour auto 0.9.5 -> 0.10.0** (premier vrai passage) : log `[UPDATE]`.
+**Mise à jour auto 0.10.1 -> 0.11.0** : log `[UPDATE]`.
 
 ## 2. À chaque release
 

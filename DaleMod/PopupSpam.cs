@@ -114,7 +114,7 @@ static class PopupSpam
     }
 
     // Le gestionnaire de fenêtres de ce PC : dans le PC, sinon sous son écran (canvas), sinon parmi tous ceux de la scène
-    static Windows.WindowManager FindWindowManager(ComputerController pc)
+    internal static Windows.WindowManager FindWindowManager(ComputerController pc)
     {
         var wm = pc.GetComponentInChildren<Windows.WindowManager>(true);
         if (wm == null && pc.canvas != null) wm = pc.canvas.GetComponentInChildren<Windows.WindowManager>(true);
@@ -131,7 +131,7 @@ static class PopupSpam
     }
 
     // L'app modèle (bloc-notes) parmi les apps du PC, quelle que soit l'écriture de son nom
-    static Executable FindTemplate(ComputerController pc)
+    internal static Executable FindTemplate(ComputerController pc)
     {
         var exe = pc.FindExecutable(TemplateApp);
         if (exe != null) return exe;

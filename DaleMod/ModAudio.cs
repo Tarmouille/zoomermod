@@ -38,6 +38,20 @@ static class ModAudio
         return src;
     }
 
+    // Intro jouée une fois puis boucle enchaînée sans trou (calée sur l'horloge audio) ; sans intro, boucle seule
+    internal static (AudioSource intro, AudioSource loop) PlayIntroLoop(AudioClip intro, AudioClip loop, Vector3 at, float volume = 1f)
+    {
+        if (intro == null) return (null, PlayLoop(loop, at, null, volume));
+        var a = Create(intro, at, volume, null);
+        if (loop == null) { a.Play(); return (a, null); }
+        var b = Create(loop, at, volume, null);
+        b.loop = true;
+        double t0 = AudioSettings.dspTime + 0.05;
+        a.PlayScheduled(t0);
+        b.PlayScheduled(t0 + (double)intro.samples / intro.frequency);
+        return (a, b);
+    }
+
     internal static void Stop(AudioSource src)
     {
         if (src != null) Object.Destroy(src.gameObject);

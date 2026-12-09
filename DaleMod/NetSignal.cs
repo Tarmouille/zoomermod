@@ -18,6 +18,11 @@ static class NetSignal
     internal static void On(float signal, Action<Interactable> handler) =>
         handlers[signal] = handlers.TryGetValue(signal, out var h) ? h + handler : handler;
 
+    // Signaux porteurs d'un nombre : toute valeur de [min, max] (entiers ; un float est exact jusqu'à 16 777 216)
+    static readonly List<(float min, float max, Action<Interactable, float> handler)> ranges = new();
+
+    internal static void OnRange(float min, float max, Action<Interactable, float> handler) => ranges.Add((min, max, handler));
+
     // Côté serveur : diffusé à tous les clients (hôte compris), via l'objet interactif donné
     internal static void Send(Interactable via, float signal)
     {
@@ -110,9 +115,22 @@ static class NetSignal
     static void After(NetworkBehaviour obj, float __state)
     {
         var it = obj?.TryCast<Interactable>();
-        if (it == null || !handlers.TryGetValue(it.interactionCoolDown, out var handler)) return;
-        it.interactionCoolDown = __state;
-        try { handler(it); }
-        catch (Exception e) { Plugin.L.LogError($"[SIGNAL] {e}"); }
+        if (it == null) return;
+        float value = it.interactionCoolDown;
+        if (handlers.TryGetValue(value, out var handler))
+        {
+            it.interactionCoolDown = __state;
+            try { handler(it); }
+            catch (Exception e) { Plugin.L.LogError($"[SIGNAL] {e}"); }
+            return;
+        }
+        foreach (var (min, max, h) in ranges)
+        {
+            if (value < min || value > max) continue;
+            it.interactionCoolDown = __state;
+            try { h(it, value); }
+            catch (Exception e) { Plugin.L.LogError($"[SIGNAL] {e}"); }
+            return;
+        }
     }
 }

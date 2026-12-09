@@ -9,7 +9,7 @@ namespace DaleMod;
 [BepInPlugin("dalemod", "DaleMod", Version)]
 public class Plugin : BasePlugin
 {
-    internal const string Name = "ZoomerMod", Version = "0.10.1";   // affichés sur le menu principal (DebugMenu.DrawBadge)
+    internal const string Name = "ZoomerMod", Version = "0.11.0";   // affichés sur le menu principal (DebugMenu.DrawBadge)
     internal static ManualLogSource L;
 
     public override void Load()
@@ -27,6 +27,7 @@ public class Plugin : BasePlugin
         Harmony.CreateAndPatchAll(typeof(NauseaPatches));
         Harmony.CreateAndPatchAll(typeof(Caca));
         Harmony.CreateAndPatchAll(typeof(PcMod));
+        Harmony.CreateAndPatchAll(typeof(EmoteShop));       // boutique d'emotes sur les PC
         Harmony.CreateAndPatchAll(typeof(NetSignal));
         Harmony.CreateAndPatchAll(typeof(BossMail));
         Harmony.CreateAndPatchAll(typeof(InkCoffee));
@@ -99,6 +100,9 @@ public class Plugin : BasePlugin
         Harmony.CreateAndPatchAll(typeof(SlowCalls));       // diagnostic : appels lents de l'écran de personnalisation
 #endif
         Harmony.CreateAndPatchAll(typeof(Cosmetics));       // cosmétiques gratuits (moustache, nez rouge, chemises)
+        Harmony.CreateAndPatchAll(typeof(Dance));           // emote "California Gurls" dans la roue des emotes
+        Dance.Register();
+        EmoteShop.Register();
 #if DEBUG
         Harmony.CreateAndPatchAll(typeof(CosmeticRecon));   // TEMPORAIRE : étude des cosmétiques
 #endif
