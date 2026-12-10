@@ -6,6 +6,8 @@ using HarmonyLib;
 using Mirror;
 using Player;
 using Player.Emotes;
+using GameManagement;
+using GameManagement.StateMachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -122,6 +124,10 @@ static class Dance
 
     // Signaux réseau, un par emote (valeurs entières : comparées exactement)
     const float StartSignal = -12000f, PlaySignal = -12100f;
+    // Réunion en cours (hôte -> tous, via le tableau blanc) ; copie d'emote : demande (client -> hôte, via le
+    // PlayerInteractable de la cible) puis ordre à tous, via celui du copieur, porteur de netId cible x 128 + emote
+    const float MeetingOnSignal = -12200f, MeetingOffSignal = -12201f, SyncRequest = -12202f, SyncBase = -8_000_000f, SyncSpan = 7_999_999f;
+    const float MusicVolume = 0.5f;
 
     // Os de TooManyEmotes -> os de Dale (parents avant enfants)
     internal static readonly (string src, string dst)[] Map =
@@ -422,7 +428,7 @@ static class Dance
     static bool BeforePlayEmote(EmoteController __instance, EmoteAlternative emoteAlternative)
     {
         var e = ByKey(emoteAlternative?.emoteName);
-        if (e == null || !__instance.isLocalPlayer || EmoteShop.Unlocked(e)) return true;
+        if (e == null || !__instance.isLocalPlayer || syncWith != null || EmoteShop.Unlocked(e)) return true;
         Hud.Show(CustomTaskPatches.Text($"{e.title} : à acheter sur ton PC (appli Emotes, {EmoteShop.PriceOf(e)} points)",
                                         $"{e.title}: buy it on your PC (Emotes app, {EmoteShop.PriceOf(e)} points)"), 4f);
         return false;
@@ -435,7 +441,13 @@ static class Dance
     {
         var e = ByKey(emoteAlternative?.emoteName);
         // Harmony appelle ce postfix même quand BeforePlayEmote a bloqué l'emote (pas achetée) : on ne danse pas
-        if (e == null || !__instance.isLocalPlayer || !EmoteShop.Unlocked(e)) return;
+        if (e == null || !__instance.isLocalPlayer || (syncWith == null && !EmoteShop.Unlocked(e))) return;
+        if (syncWith != null)   // copie : l'hôte lance la même emote, calée sur celle de la cible, chez tout le monde
+        {
+            if (NetworkServer.active) ServerSync(NetworkClient.localPlayer, syncWith);
+            else NetSignal.SendToServer(syncWith, SyncRequest);
+            return;
+        }
         var pi = NetSignal.PlayerInteractableOf(NetworkClient.localPlayer);
         if (pi == null) return;
         int i = Array.IndexOf(All, e);
@@ -455,6 +467,14 @@ static class Dance
             });
             NetSignal.On(PlaySignal - k, it => Begin(it.netIdentity, All[k]));
         }
+        NetSignal.On(MeetingOnSignal, _ => meetingUntil = Time.time + 8f);
+        NetSignal.On(MeetingOffSignal, _ => meetingUntil = -1f);
+        NetSignal.OnServer(SyncRequest, (it, sender) => ServerSync(sender, it?.TryCast<Player.Scripts.PlayerInteractable>()));
+        NetSignal.OnRange(SyncBase - SyncSpan, SyncBase, (it, v) =>
+        {
+            int n = (int)(SyncBase - v), k = n % 128;
+            if (k < All.Length) Begin(it.netIdentity, All[k], (uint)(n / 128));
+        });
     }
 
     // ===================== Accessoire =====================
@@ -484,6 +504,8 @@ static class Dance
         public Vector3 startPos; public int state; public float stopAt = -1f; public AudioSource intro, loop; public GameObject prop;
         public bool local, ended; public float footRest, propSize = 1f; public Quaternion[] corr;
         public Quaternion head; public float headW; public int headFrame = -1;
+        public Emote emote;
+        public Transform body;   // racine du danseur (joueur, ou pantin de test : pc null)
     }
 
     static readonly Dictionary<uint, Dancer> dancers = new();
@@ -572,29 +594,48 @@ static class Dance
         if (d.local) ThirdPerson(d, false);
     }
 
-    static void Begin(NetworkIdentity who, Emote e)
+    // syncWith : joueur dont on copie l'emote (0 : aucun) ; on part de son image actuelle, sans musique en double
+    static void Begin(NetworkIdentity who, Emote e, uint syncWith = 0)
     {
         if (who == null) return;
-        var anim = Load(e);   // null : animation manquante, la musique part quand même
         var pc = who.GetComponent<PlayerController>();
-        Transform rig = null;
-        foreach (var t in who.GetComponentsInChildren<Transform>(true))
-            if (t.name == "metarig" && t.Find("spine") != null) { rig = t; break; }
+        var rig = Rig(who.transform);
         if (pc == null || rig == null) { Plugin.L.LogWarning("[DANCE] squelette du joueur introuvable"); return; }
-        var d = new Dancer { pc = pc, anim = anim, frame = rig.parent, bones = new Transform[Map.Length], start = Time.time, startPos = who.transform.position, local = who == NetworkClient.localPlayer };
+        bool local = who == NetworkClient.localPlayer;
+        StartDance(who.netId, who.transform, pc, rig, e, local, who.name, syncWith);
+    }
+
+    static Transform Rig(Transform root)
+    {
+        foreach (var t in root.GetComponentsInChildren<Transform>(true))
+            if (t.name == "metarig" && t.Find("spine") != null) return t;
+        return null;
+    }
+
+    static void StartDance(uint key, Transform body, PlayerController pc, Transform rig, Emote e, bool local, string name, uint syncWith)
+    {
+        var anim = Load(e);   // null : animation manquante, la musique part quand même
+        var d = new Dancer { emote = e, pc = pc, body = body, anim = anim, frame = rig.parent, bones = new Transform[Map.Length], start = Time.time, startPos = body.position, local = local };
+        if (dancers.TryGetValue(key, out var old)) Finish(old);
         for (int i = 0; i < Map.Length; i++) d.bones[i] = Deep(rig, Map[i].dst);
         var hips = d.frame.InverseTransformPoint(d.bones[0].position);
         d.scale = anim != null && anim.rest.y != 0f ? hips.y / anim.rest.y : 1f;
         d.footRest = LowestFoot(d);
         d.corr = Corrections(d);
-        d.state = e.alt != null && !e.alt.isUpperBody ? (int)e.alt.state : -1;
-        if (dancers.TryGetValue(who.netId, out var old)) Finish(old);
-        LoadMusic(e);
-        (d.intro, d.loop) = ModAudio.PlayIntroLoop(e.intro, e.loop, who.transform.position + Vector3.up);
+        // Le pantin (joueur sans client) ne change pas d'état : sa danse s'arrête seulement s'il bouge
+        d.state = pc != null && key != puppetId && e.alt != null && !e.alt.isUpperBody ? (int)e.alt.state : -1;
+        bool synced = syncWith != 0 && syncWith != key && dancers.TryGetValue(syncWith, out var lead) && lead.emote == e && lead.stopAt < 0f;
+        if (synced) d.start = dancers[syncWith].start;
+        else
+        {
+            LoadMusic(e);
+            (d.intro, d.loop) = ModAudio.PlayIntroLoop(e.intro, e.loop, body.position + Vector3.up, MusicVolume);
+            if (!ModSettings.EmoteMusic) { if (d.intro != null) d.intro.mute = true; if (d.loop != null) d.loop.mute = true; }
+        }
         if (anim?.propPos != null) { d.prop = MakeProp(e, d.frame); d.propSize = PropSize(d, anim.propHand); }
         if (d.local) ThirdPerson(d, true);
-        dancers[who.netId] = d;
-        Plugin.L.LogInfo($"[DANCE] {who.name} : {e.id} (échelle {d.scale:0.0000}, état {d.state}, fin {anim?.mode})");
+        dancers[key] = d;
+        Plugin.L.LogInfo($"[DANCE] {name} : {e.id}{(synced ? " (copie synchronisée)" : "")} (échelle {d.scale:0.0000}, état {d.state}, fin {anim?.mode})");
     }
 
     // Image de l'animation au temps t : le début une fois, puis la boucle (dernière image = première de la boucle) ;
@@ -736,12 +777,13 @@ static class Dance
         List<uint> done = null;
         foreach (var (id, d) in dancers)
         {
-            if (d.pc == null || d.frame == null) { Finish(d); (done ??= new()).Add(id); continue; }
+            if (d.body == null || d.frame == null) { Finish(d); (done ??= new()).Add(id); continue; }
             float t = Time.time - d.start;
             var a = d.anim;
             // Emote jouée une fois : à la fin, le danseur repasse debout. L'état (chez lui, synchronisé) ne suffit pas :
             // l'animateur du joueur se pilote par déclencheurs et garderait la danse du jeu. On lui demande "repos" chez
             // tout le monde, puis on fond notre dernière image dans son retour au repos.
+            if (a != null && a.mode == EndMode.Once && !d.ended && t >= a.Length && d.pc == null) { d.ended = true; if (d.stopAt < 0f) { d.stopAt = Time.time; Finish(d); } }
             if (a != null && a.mode == EndMode.Once && !d.ended && t >= a.Length)
             {
                 d.ended = true;
@@ -761,13 +803,14 @@ static class Dance
             // nôtre aussi. Sans état suivi par le jeu, l'emote s'arrête quand le joueur bouge
             if (d.stopAt < 0f && t > 0.6f)
             {
-                var moved = d.pc.transform.position - d.startPos; moved.y = 0f;
-                if (d.state >= 0 ? d.pc.targetState != d.state : moved.magnitude > 0.25f) { d.stopAt = Time.time; Finish(d); }
+                var moved = d.body.position - d.startPos; moved.y = 0f;
+                if (d.state >= 0 ? d.pc != null && d.pc.targetState != d.state : moved.magnitude > 0.25f) { d.stopAt = Time.time; Finish(d); }
             }
-            // La musique suit le danseur
-            var at = d.pc.transform.position + Vector3.up;
-            if (d.intro != null) d.intro.transform.position = at;
-            if (d.loop != null) d.loop.transform.position = at;
+            // La musique suit le danseur ; coupée pendant une réunion si le danseur ou nous sommes dans la salle de réunion
+            var at = d.body.position + Vector3.up;
+            bool mute = (d.intro != null || d.loop != null) && (!ModSettings.EmoteMusic || MeetingMute(d.body.position));
+            if (d.intro != null) { d.intro.transform.position = at; d.intro.mute = mute; }
+            if (d.loop != null) { d.loop.transform.position = at; d.loop.mute = mute; }
             float w = Mathf.Clamp01(t / Fade);
             if (d.stopAt >= 0f) { w = Mathf.Min(w, 1f - (Time.time - d.stopAt) / Fade); if (w <= 0f) { (done ??= new()).Add(id); continue; } }
             if (a == null) continue;
@@ -802,6 +845,192 @@ static class Dance
         if (dancers.Count == 0 || __instance == null || !dancers.TryGetValue(__instance.netId, out var d)) return;
         if (d.headFrame != Time.frameCount || d.bones[4] == null) return;   // notre danse passe après le jeu cette image
         d.bones[4].rotation = Quaternion.Slerp(d.bones[4].rotation, d.head, d.headW);
+    }
+
+    // ===================== Réunion : pas de musique dans la salle =====================
+    // Seul l'hôte connaît l'état de la partie : il redit "réunion en cours" toutes les 3 s (valable 8 s chez les
+    // clients, au cas où le "fin" se perde) et "fin" dès qu'elle se termine
+    static float meetingUntil = -1f, nextMeetingSignal;
+    static bool serverMeeting;
+    static Room.RoomController meetingRoom;
+
+    // Appelé par RoleKit chaque image, sur le serveur
+    internal static void ServerTick(GameManager gm)
+    {
+        var via = WhiteBoardController.instance;
+        if (via == null) return;
+        bool m = gm.IsState(GameStates.Meeting);
+        if (m == serverMeeting && (!m || Time.time < nextMeetingSignal)) return;
+        serverMeeting = m;
+        nextMeetingSignal = Time.time + 3f;
+        NetSignal.Send(via, m ? MeetingOnSignal : MeetingOffSignal);
+    }
+
+    static bool MeetingMute(Vector3 dancer)
+    {
+        if (Time.time >= meetingUntil) return false;
+        var board = WhiteBoardController.instance;
+        if (board == null) return false;
+        if (meetingRoom == null) meetingRoom = Rooms.Of(board);
+        bool In(Vector3 p)
+        {
+            if (meetingRoom == null) return Vector3.Distance(p, board.transform.position) < 6f;   // salle introuvable : près du tableau
+            var r = Rooms.At(p + Vector3.up * 0.5f) ?? Rooms.At(p);
+            return r != null && (r == meetingRoom || (!string.IsNullOrEmpty(r.roomName) && r.roomName == meetingRoom.roomName));
+        }
+        var me = NetworkClient.localPlayer;
+        return In(dancer) || (me != null && In(me.transform.position));
+    }
+
+    // ===================== Copier l'emote d'un joueur (comme TooManyEmotes) =====================
+    // Action sur un joueur qui danse une de nos emotes, à côté de la poignée de main et de la claque. Exécutée chez
+    // celui qui interagit : il lance la même emote (achetée ou non), calée sur l'image du danseur, sans musique en double
+    static Player.Scripts.PlayerInteractable syncWith;
+
+    [HarmonyPatch(typeof(Player.Scripts.PlayerInteractable), nameof(Player.Scripts.PlayerInteractable.SetUpInitialAlternatives))]
+    [HarmonyPostfix]
+    static void AddCopy(Player.Scripts.PlayerInteractable __instance)
+    {
+        var alts = __instance.alternatives;
+        if (alts == null) return;
+        var target = __instance;
+        alts.Add(new Props.Scripts.InteractionAlternative(CustomTaskPatches.Text("Copier l'emote", "Copy emote"), Props.Scripts.InteractionPermission.All,
+            Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<NetworkIdentity, NetworkConnectionToClient>>(
+                new Action<NetworkIdentity, NetworkConnectionToClient>((_, _) => { Plugin.L.LogInfo($"[DANCE] copier : action sur {target?.name} (possible {CanCopy(target)})"); CopyFrom(target); })),
+            false,
+            Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<Il2CppSystem.Func<bool>>(new Func<bool>(() => CanCopy(target))),
+            0f,
+            Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<float>>(new Action<float>(_ => { })),
+            Il2CppInterop.Runtime.DelegateSupport.ConvertDelegate<UnityEngine.Events.UnityAction<NetworkIdentity>>(new Action<NetworkIdentity>(_ => { })),
+            false, false));
+    }
+
+    static bool CanCopy(Player.Scripts.PlayerInteractable target) =>
+        target != null && target.netIdentity != NetworkClient.localPlayer && dancers.TryGetValue(target.netId, out var d)
+        && d.stopAt < 0f && d.emote?.alt != null && d.anim != null;
+
+    static void CopyFrom(Player.Scripts.PlayerInteractable target)
+    {
+        if (!CanCopy(target)) return;
+        var ec = NetworkClient.localPlayer?.GetComponentInChildren<EmoteController>(true);
+        if (ec == null) { Plugin.L.LogWarning("[DANCE] copie : EmoteController local introuvable"); return; }
+        syncWith = target;
+        try { ec.PlayEmote(dancers[target.netId].emote.alt); }   // passe par AfterPlayEmote, qui demande la copie à l'hôte
+        finally { syncWith = null; }
+    }
+
+    // Hôte : l'emote que la cible danse en ce moment, lancée chez tout le monde pour le copieur
+    static void ServerSync(NetworkIdentity copier, Player.Scripts.PlayerInteractable target)
+    {
+        if (copier == null || target == null || !dancers.TryGetValue(target.netId, out var d) || d.emote == null) return;
+        int k = Array.IndexOf(All, d.emote);
+        var via = NetSignal.PlayerInteractableOf(copier);
+        if (k < 0 || via == null || target.netId >= (uint)(SyncSpan / 128f)) return;
+        NetSignal.Send(via, SyncBase - (target.netId * 128f + k));
+        Plugin.L.LogInfo($"[DANCE] {copier.name} copie {d.emote.id} de {target.name}");
+    }
+
+    // ===================== Pantin de test (menu debug, hôte) =====================
+    // Un vrai joueur réseau sans client (prefab du joueur spawné par l'hôte, avec ton apparence) : même menu
+    // d'interaction qu'un joueur (poignée de main, claque, "Copier l'emote"), même chemin réseau pour ses danses
+    static GameObject puppet;
+    static uint puppetId;
+
+    internal static string TogglePuppet()
+    {
+        if (puppet != null)
+        {
+            if (dancers.TryGetValue(puppetId, out var d)) { Finish(d); dancers.Remove(puppetId); }
+            NetworkServer.Destroy(puppet); puppet = null; puppetId = 0;
+            return "Pantin retiré";
+        }
+        if (!NetworkServer.active) return "Pantin : hôte uniquement";
+        var me = NetworkClient.localPlayer;
+        if (me == null) return "Joueur local introuvable";
+        var prefab = PlayerPrefab(me);
+        if (prefab == null) return "Prefab du joueur introuvable (voir le log)";
+        var fwd = me.transform.forward; fwd.y = 0f; fwd.Normalize();
+        var go = UnityEngine.Object.Instantiate(prefab, me.transform.position + fwd * 1.8f, Quaternion.LookRotation(-fwd));
+        go.name = "Pantin";
+        var mine = me.GetComponent<PlayerController>()?.lobbyPlayer;
+        var lp = go.GetComponent<Player.Lobby.LobbyPlayer>();
+        if (lp != null)
+        {
+            lp.Networkusername = CustomTaskPatches.Text("Pantin", "Puppet");
+            if (mine != null) lp.NetworkplayerCustomizationJson = mine.playerCustomizationJson;
+        }
+        NetworkServer.Spawn(go);
+        puppet = go;
+        puppetId = go.GetComponent<NetworkIdentity>().netId;
+        // Apparence : la tienne
+        try
+        {
+            var look = mine?.playerCustomization;
+            var c = go.GetComponentInChildren<Player.Scripts.PlayerCustomizer>(true);
+            if (look != null && c != null) c.Customize(look, mine.playerRole, false, false);
+        }
+        catch (Exception ex) { Plugin.L.LogWarning("[DANCE] pantin, apparence : " + ex.Message); }
+        // Pas de client derrière : l'anti-triche du serveur le verrait "téléporté" et planterait en signalant sa connexion (nulle)
+        foreach (var ac in go.GetComponentsInChildren<AntiCheat.PlayerMovementAntiCheat>(true)) ac.enabled = false;
+        Plugin.L.LogInfo($"[DANCE] pantin spawné : {prefab.name}, netId {puppetId}, LobbyPlayer {(lp != null)}, PlayerInteractable {(NetSignal.PlayerInteractableOf(go.GetComponent<NetworkIdentity>()) != null)}");
+        return "Pantin posé devant toi";
+    }
+
+    // Le prefab du joueur en partie : celui dont le joueur local est la copie ("Player(Clone)")
+    static GameObject PlayerPrefab(NetworkIdentity me)
+    {
+        var nm = NetworkManager.singleton;
+        if (nm == null) return null;
+        string want = me.name.Replace("(Clone)", "").Trim();
+        var names = new System.Text.StringBuilder();
+        if (nm.playerPrefab != null) { names.Append(nm.playerPrefab.name).Append(" (playerPrefab) ; "); if (nm.playerPrefab.name == want) return nm.playerPrefab; }
+        foreach (var p in nm.spawnPrefabs)
+        {
+            if (p == null) continue;
+            names.Append(p.name).Append(" ; ");
+            if (p.name == want) return p;
+        }
+        Plugin.L.LogWarning($"[DANCE] pantin : pas de prefab '{want}' parmi : {names}");
+        return null;
+    }
+
+    // Le pantin n'a pas de LobbyPlayer : le calcul des actions "promouvoir / rétrograder assistant" plante (NullReference
+    // dans GetAlternatives), ce qui annule toute interaction avec lui
+    static bool IsPuppet(Player.Scripts.PlayerInteractable pi) => puppetId != 0 && pi != null && pi.netId == puppetId;
+
+    [HarmonyPatch(typeof(Player.Scripts.PlayerInteractable), nameof(Player.Scripts.PlayerInteractable.CanPromoteToAssistant))]
+    [HarmonyPrefix]
+    static bool BeforeCanPromote(Player.Scripts.PlayerInteractable __instance, ref bool __result) { if (!IsPuppet(__instance)) return true; __result = false; return false; }
+
+    [HarmonyPatch(typeof(Player.Scripts.PlayerInteractable), nameof(Player.Scripts.PlayerInteractable.CanDemoteFromAssistant))]
+    [HarmonyPrefix]
+    static bool BeforeCanDemote(Player.Scripts.PlayerInteractable __instance, ref bool __result) { if (!IsPuppet(__instance)) return true; __result = false; return false; }
+
+    static Player.Scripts.PlayerInteractable PuppetInteractable() =>
+        puppet == null ? null : NetSignal.PlayerInteractableOf(puppet.GetComponent<NetworkIdentity>());
+
+    internal static string PuppetDance()
+    {
+        if (puppet == null) { var r = TogglePuppet(); if (puppet == null) return r; }
+        var pi = PuppetInteractable();
+        if (pi == null) return "PlayerInteractable du pantin introuvable";
+        var rnd = new System.Random();
+        for (int n = 0; n < 20; n++)
+        {
+            int i = rnd.Next(All.Length);
+            if (All[i].alt == null || Load(All[i]) == null) continue;
+            NetSignal.Send(pi, PlaySignal - i);
+            return $"Le pantin danse : {All[i].title}";
+        }
+        return "Aucune emote chargée";
+    }
+
+    internal static string CopyPuppet()
+    {
+        var pi = PuppetInteractable();
+        if (pi == null || !CanCopy(pi)) return "Le pantin ne danse pas";
+        CopyFrom(pi);
+        return "Copie du pantin";
     }
 
     internal static Transform Deep(Transform t, string name)

@@ -797,7 +797,7 @@ static class CustomTaskPatches
                 if (key == d.Key + ".title") { __result = Text(d.TitleFr, d.TitleEn); return false; }
                 if (key == d.Key + ".description") { __result = Text(d.DescFr, d.DescEn); return false; }
             }
-            var extra = RoleKit.Localize(key) ?? Cosmetics.Localize(key) ?? Dance.Localize(key);   // réglages des rôles bonus, cosmétiques
+            var extra = RoleKit.Localize(key) ?? Cosmetics.Localize(key) ?? Dance.Localize(key) ?? ModSettings.Localize(key);   // réglages des rôles bonus, cosmétiques
             if (extra != null) { __result = extra; return false; }
             return true;
         }

@@ -110,6 +110,7 @@ static class RoleKit
     {
         Meetings.ServerTick(gm);
         EmoteShop.ServerTick(gm);
+        Dance.ServerTick(gm);
         ManagerTimer.Watch(gm);
         foreach (var r in Roles) try { r.ServerTick?.Invoke(gm); } catch (Exception e) { Plugin.L.LogError($"[ROLES] {r.Name} : {e}"); }
         if (gm.IsState(GameStates.WaitingForPlayerConnections))

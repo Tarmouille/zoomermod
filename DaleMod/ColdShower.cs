@@ -114,7 +114,7 @@ static class ColdShower
     internal static void DrawOverlay()
     {
         float left = dropsUntil - Time.time;
-        if (left <= 0f) return;
+        if (left <= 0f || !ModSettings.VisualEffects) return;
         float elapsed = WetSeconds - left;
         var prev = GUI.color;
 

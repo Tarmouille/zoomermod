@@ -16,6 +16,7 @@ static class ScreenSplat
 
     internal static void Burst(Blood.Palette pal, int count)
     {
+        if (!ModSettings.VisualEffects) return;   // réglage personnel : effets visuels coupés
         var root = GameUi.Root();
         float w = Screen.width, h = Screen.height;
         for (int i = 0; i < count; i++)

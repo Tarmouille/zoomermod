@@ -7,6 +7,7 @@ if (args[0]=="--enum") { foreach (var f in asm.GetType(args[1]).GetFields().Wher
 if (args[0]=="--types") { foreach (var t in asm.GetTypes()) if (t.FullName.Contains(args[1])) Console.WriteLine(t.FullName); return; }
 if (args[0]=="--prop") { foreach (var t in asm.GetTypes()) foreach (var pr in t.GetProperties(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static|BindingFlags.DeclaredOnly)) if (pr.Name==args[1]) Console.WriteLine(t.FullName+" : "+pr.PropertyType+" "+pr.Name); return; }
 if (args[0]=="--find") { foreach (var t in asm.GetTypes()) foreach (var m in t.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static|BindingFlags.DeclaredOnly)) if (m.Name==args[1]) Console.WriteLine(t.FullName+" : "+m); return; }
+if (args[0]=="--sub") { foreach (var t in asm.GetTypes()) { var b=t.BaseType; if (b!=null && b.FullName==args[1]) Console.WriteLine(t.FullName+" "+t.GetMethods(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.DeclaredOnly).Length); } return; }
 foreach (var name in args) {
   var t = asm.GetType(name);
   Console.WriteLine("== "+name);

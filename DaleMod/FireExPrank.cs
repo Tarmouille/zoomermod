@@ -141,7 +141,7 @@ static class FireExPrank
     internal static void DrawOverlay()
     {
         float left = blindUntil - Time.time;
-        if (left <= 0f) return;
+        if (left <= 0f || !ModSettings.VisualEffects) return;
         if (cloud == null) cloud = BuildCloud();
         var prev = GUI.color;
         GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(left / BlindSeconds * 1.4f));

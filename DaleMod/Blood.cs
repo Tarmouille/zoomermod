@@ -108,6 +108,7 @@ static class Blood
 
     static void SpawnDrop(Vector3 at, Vector3 v, float floor, float size, Palette pal = null, float life = -1f)
     {
+        if (!ModSettings.VisualEffects) return;   // réglage personnel : sang et caca coupés chez soi
         pal ??= Red;
         var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
         go.name = "DaleMod_Blood";
@@ -122,6 +123,7 @@ static class Blood
 
     static void SpawnSplat(Vector3 at, float size, bool big, Palette pal = null, float life = -1f)
     {
+        if (!ModSettings.VisualEffects) return;   // réglage personnel : sang et caca coupés chez soi
         // Plafond : on retire la plus vieille PETITE tache (les grandes flaques restent jusqu'au nettoyage)
         if (splats.Count >= MaxSplats)
         {

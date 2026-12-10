@@ -43,6 +43,7 @@ public class DebugMenu : MonoBehaviour
         Perf.Run("FIREX", () => { FireExPrank.Tick(); });
         Perf.Run("ZOOMER", () => { Zoomer.Tick(); });
         Perf.Run("BLOOD", () => { Blood.Tick(); });
+        Perf.Run("SETTINGS", () => { ModSettings.Tick(); });
         Perf.Run("SPLAT", () => { ScreenSplat.Tick(); });
         Perf.Run("CACA", () => { Caca.Tick(); });
         Perf.Run("PUFF", () => { Puffs.Tick(); });
@@ -213,7 +214,7 @@ public class DebugMenu : MonoBehaviour
         Cursor.visible = true;
 
         float x = 20, y = 20, w = 560;
-        GUI.Box(new Rect(x - 10, y - 10, w + 20, 880), "DaleMod — debug (F7)");
+        GUI.Box(new Rect(x - 10, y - 10, w + 20, 910), "DaleMod — debug (F7)");
         y += 20;
 
         // Avant la partie aussi (dans le lobby) : réglage lu par l'hôte au tirage du Jester
@@ -366,6 +367,11 @@ public class DebugMenu : MonoBehaviour
         if (GUI.Button(new Rect(x, y, 180, 24), "Me doucher (test solo)")) Run(ColdShower.TestSelf);
         if (GUI.Button(new Rect(x + 190, y, 180, 24), "Court-circuit PC proche")) Run(WaterDamage.TestNearest);
         if (GUI.Button(new Rect(x + 380, y, 180, 24), "Pluie de popups")) Run(PopupSpam.Test);
+        y += 28;
+        // Test solo des emotes : un pantin (copie de ton personnage) qui danse au hasard, et la copie de son emote
+        if (GUI.Button(new Rect(x, y, 180, 24), "Pantin : poser/retirer")) Run(Dance.TogglePuppet);
+        if (GUI.Button(new Rect(x + 190, y, 180, 24), "Pantin : danse au hasard")) Run(Dance.PuppetDance);
+        if (GUI.Button(new Rect(x + 380, y, 180, 24), "Copier le pantin")) Run(Dance.CopyPuppet);
         y += 30;
 
         // --- Sachet ---

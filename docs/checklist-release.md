@@ -11,26 +11,20 @@ Quand quelque chose ne passe pas : on note le problème, on corrige, et on refai
 À remplir au moment de préparer la release, à partir des commits depuis la dernière version
 (`git log --oneline v<dernière>..HEAD`). Une ligne par changement, avec comment le vérifier en jeu.
 
-Pour la 0.11.0 (après 0.10.1) :
+Pour la 0.11.1 (après 0.11.0) :
 
 **Emotes (à 2 minimum, vues par l'autre aussi)**
-- [ ] **H** : roue des danses, molette pour changer de page ; une emote pas achetée est grisée avec son prix et ne
-      se lance pas (message « à acheter sur ton PC »).
-- [ ] **G** : page 1 = emotes du jeu inchangées ; pages suivantes = emotes sans musique.
-- [ ] Danse : 3e personne, souris pour tourner, caméra rapprochée contre un mur, caméra remise droite à la fin.
-- [ ] **Tête** : regarder en haut / en bas pendant une danse ne lève ni ne baisse la tête.
-- [ ] Fin : emote jouée une fois (Backflip, Cheer) -> retour debout ; pose (Praise the Sun) tenue.
-- [ ] Accessoires : carton rouge, saxophone dans la main, à la bonne taille.
-- [ ] Musique : début puis boucle (Company Jig, Intensity), suit le danseur, coupée à la fin.
-- [ ] Emotes des autres packs (Chika, Oiiaa Cat, Virtual Insanity…) : animation correcte.
+- [ ] Musique des emotes à 50 %.
+- [ ] Réunion : musique coupée quand le danseur ou celui qui écoute est dans la salle de réunion pendant une réunion.
+- [ ] « Copier l'emote » sur un joueur qui danse : même danse, synchronisée, une seule musique, marche aussi sur
+      une emote pas achetée.
 
-**Boutique d'emotes (appli Emotes sur les PC)**
-- [ ] Points : salaire à la minute + prime de tâche (plus grosse pour manager / assistant / janitor) ; log `[SHOP]`.
-- [ ] Achat : points débités, emote débloquée dans la roue H, chez l'acheteur seulement.
-- [ ] Nouvelles offres à chaque réunion ; points et achats remis à zéro à la partie suivante.
-- [ ] Fenêtre au fond sombre, lisible.
+**Options du jeu (chez soi seulement)**
+- [ ] Audio -> « Musique des emotes » désactivé : plus de musique chez soi, les autres l'entendent toujours.
+- [ ] Graphismes -> « Effets visuels » désactivé : plus de sang / caca (écran et décor), d'eau ni de poudre
+      d'extincteur sur l'écran. Réglages gardés après relance du jeu.
 
-**Mise à jour auto 0.10.1 -> 0.11.0** : log `[UPDATE]`.
+**Mise à jour auto 0.11.0 -> 0.11.1** : log `[UPDATE]`.
 
 ## 2. À chaque release
 
